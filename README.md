@@ -1,58 +1,80 @@
-# ML-Based Network Congestion Prediction and Traffic Optimization for QoS
+<div align="center">
 
-Code and results for the paper **"Machine Learning-Based Network Congestion Prediction and Intelligent Traffic Optimization for QoS Enhancement"**. The paper is a Computer Networks Laboratory project, Manipal University Jaipur.
+# 🌐 Network Congestion Prediction & QoS Routing
 
-- Authors: Ananya Shukla and Dr. Praneet Saurabh, Department of Computer Science and Engineering, Manipal University Jaipur.
-- Tools: Python, scikit-learn (Random Forest), NetworkX, pandas, matplotlib.
+**Predict which links will be congested in the next few minutes, then reroute traffic before it happens.**
 
-## What the code does
+![Python](https://img.shields.io/badge/Python-3-264653?style=flat-square&logo=python&logoColor=white)
+![scikit-learn](https://img.shields.io/badge/scikit--learn-Random%20Forest-2a9d8f?style=flat-square&logo=scikit-learn&logoColor=white)
+![NetworkX](https://img.shields.io/badge/NetworkX-routing-457b9d?style=flat-square&logo=python&logoColor=white)
+![Data](https://img.shields.io/badge/data-Abilene%20%2B%20G%C3%89ANT-f4a261?style=flat-square)
+![License](https://img.shields.io/badge/license-MIT-e9c46a?style=flat-square)
 
-1. Loads real backbone traffic matrices and rebuilds the network topology as a graph:
-   - Abilene: 12 nodes, 5-minute intervals;
-   - GÉANT: 23 nodes, 15-minute intervals.
-2. Routes the traffic on shortest paths and computes each link's utilisation. A link is labelled *congested* when utilisation is at least 0.8.
-3. Trains a Random Forest to predict which links will be congested in the next interval. It is compared with two baselines: persistence ("nothing changes") and logistic regression.
-4. Uses the predictions to reroute flows with a capacity-aware greedy procedure in NetworkX.
-5. Compares four routing strategies on the test period:
-   - static shortest path;
-   - reactive rerouting;
-   - predictive rerouting (Random Forest);
-   - an oracle that knows the next interval.
+<sub>Computer Networks Laboratory paper · Manipal University Jaipur<br/>
+Ananya Shukla & Dr. Praneet Saurabh, Department of CSE</sub>
 
-   Each is tested at three traffic loads, with an ablation study and day-level Wilcoxon tests.
+</div>
 
-**Real or simulated:** the traffic demands are real measurements. Link capacities, routing decisions, delay (M/M/1 model) and loss (fluid overflow model) are simulated.
+---
 
-## Dataset
+## 📌 In short
 
-The data is not stored in this repository (about 115 MB). `get_data.py` downloads it from the public repository of Yuan et al. (arXiv:2411.19493): <https://github.com/Y-debug-sys/DTM/tree/main/Data>
+Paper: *"Machine Learning-Based Network Congestion Prediction and Intelligent Traffic Optimization for QoS Enhancement"*
 
-| File | Network | Content |
-|---|---|---|
-| `abilene_tm.csv`, `abilene_rm.csv` | Abilene (Internet2) | 48,384 traffic matrices, 5-minute intervals, 1 Mar to 4 Sep 2004 |
-| `geant_tm.csv`, `geant_rm.csv` | GÉANT | 10,772 traffic matrices, 15-minute intervals |
+- **Real traffic:** ~59k measured traffic matrices from two backbone networks, Abilene (12 nodes) and GÉANT (23 nodes)
+- **Prediction:** a Random Forest predicts which links will reach ≥ 80% utilisation in the next interval
+- **Routing:** those predictions drive a capacity-aware rerouting step in NetworkX
+- **Fair comparison:** static shortest path vs reactive vs predictive vs an oracle that already knows the future, at three traffic loads, with ablations and day-level Wilcoxon tests
 
-**Original sources:**
-- Abilene: Y. Zhang, <https://www.cs.utexas.edu/~yzhang/research/AbileneTM/>
-- GÉANT: Uhlig et al., "Providing public intradomain traffic matrices to the research community", ACM SIGCOMM CCR 36(1), 2006.
+> **Real or simulated?** The traffic demands are real measurements. Link capacities, routing, delay (M/M/1) and loss (fluid overflow) are simulated.
 
-## Quick start
+## 📊 Results at a glance
+
+Medium load (×1.0), test period. *Congested intervals* = share of time steps where at least one link is ≥ 80% full.
+
+| Network | Routing | Congested intervals | Mean max-link utilisation |
+|:--|:--|:--:|:--:|
+| Abilene | Static shortest path | 32.6% | 0.972 |
+| | Reactive | 21.8% | 0.934 |
+| | **Predictive (RF)** | **21.7%** | **0.934** |
+| | Oracle (upper bound) | 16.9% | 0.929 |
+| GÉANT | Static shortest path | 38.4% | 0.768 |
+| | Reactive | 11.5% | 0.704 |
+| | **Predictive (RF)** | **11.0%** | **0.704** |
+| | Oracle (upper bound) | 6.3% | 0.700 |
+
+<p align="center">
+  <img src="outputs/figures/fig_routing_by_load.png" width="95%" alt="Routing results at low, medium and high load for both networks">
+</p>
+
+**What this shows**
+
+- Rerouting clearly beats static routing: congested intervals drop by about a third on Abilene and by about 70% on GÉANT.
+- At a one-step horizon, predictive and reactive rerouting end up almost the same. Most differences between them are not statistically significant at medium load.
+- In F1 the Random Forest is close to the simple "nothing changes" baseline (0.86 vs 0.86 on Abilene). Its real advantage is ranking risky links: PR-AUC 0.93 vs 0.74.
+
+Full numbers are in [`outputs/results/`](outputs/results/) and all figures are in [`outputs/figures/`](outputs/figures/).
+
+## 🚀 Quick start
 
 ```bash
-git clone https://github.com/<your-username>/congestion-prediction-qos.git
+git clone https://github.com/ananya-csai/congestion-prediction-qos.git
 cd congestion-prediction-qos
 python -m venv venv
 # Windows: venv\Scripts\activate      Linux/macOS: source venv/bin/activate
 pip install -r requirements.txt
-python get_data.py             # download the datasets (one time)
-python run_experiments.py      # all experiments used in the paper
-python analyze.py              # statistics and LaTeX tables -> outputs/results/
-python make_figures.py         # figures                     -> outputs/figures/
+
+python get_data.py             # download the datasets (one time, ~115 MB)
+python run_experiments.py      # every experiment in the paper (~25 min on 2 cores)
+python analyze.py              # statistics + LaTeX tables -> outputs/results/
+python make_figures.py         # figures                    -> outputs/figures/
 ```
 
-`run_experiments.py` took about 25 minutes on a 2-core machine. `python run_experiments.py --quick` only checks that the pipeline runs; its numbers are not used in the paper.
+`python run_experiments.py --quick` only checks that the pipeline runs; its numbers are not used in the paper.
 
-## Running single steps
+<details>
+<summary><b>Run single steps</b></summary>
+<br/>
 
 | Command | What it does |
 |---|---|
@@ -62,11 +84,24 @@ python make_figures.py         # figures                     -> outputs/figures/
 | `python route_optimizer.py --dataset abilene --scale 1.0` | Runs the routing simulation (static / reactive / predictive / oracle) |
 | `streamlit run dashboard.py` | Optional result browser (`pip install streamlit` first) |
 
-Use `--dataset geant` for the second network. Use `--scale 0.8 / 1.0 / 1.25` for low, medium and high load.
+Use `--dataset geant` for the second network and `--scale 0.8 / 1.0 / 1.25` for low, medium and high load.
 
-## Experiments reported in the paper
+</details>
 
-All settings are in `experiments.json`:
+## 🗂️ Dataset
+
+The data is not stored here. `get_data.py` downloads it from the public repository of Yuan et al. (arXiv:2411.19493): <https://github.com/Y-debug-sys/DTM/tree/main/Data>
+
+| File | Network | Content |
+|---|---|---|
+| `abilene_tm.csv`, `abilene_rm.csv` | Abilene (Internet2) | 48,384 traffic matrices, 5-minute intervals, 1 Mar – 4 Sep 2004 |
+| `geant_tm.csv`, `geant_rm.csv` | GÉANT | 10,772 traffic matrices, 15-minute intervals |
+
+Original sources: Abilene, Y. Zhang ([link](https://www.cs.utexas.edu/~yzhang/research/AbileneTM/)); GÉANT, Uhlig et al., *ACM SIGCOMM CCR* 36(1), 2006.
+
+## ⚙️ Experiment settings
+
+All settings live in [`experiments.json`](experiments.json).
 
 | Setting | Value |
 |---|---|
@@ -77,20 +112,14 @@ All settings are in `experiments.json`:
 | Random Forest | 150 trees, max depth 14, seed 42 |
 | Rerouting | α = 5, safety margin δ = 0.1 |
 
-The recorded outputs are included:
-- `outputs/results/*.csv`: prediction metrics, routing metrics, statistical tests, sensitivity check;
-- `outputs/results/tables/*.tex`: LaTeX tables used in the paper;
-- `outputs/figures/`: all result figures (PDF and PNG);
-- `outputs/experiment_log.txt`: every command that was run, with its duration.
+## 🔒 How data leakage is prevented
 
-## How data leakage is prevented
+- Chronological split: 70% train, 10% validation, 20% test, with a gap of *h* steps before each boundary
+- Outlier cap and link capacity come from training data only
+- The decision threshold is tuned on validation data only, and the test period is used once
+- Features use data up to time *t* only; the label is for time *t + h*
 
-- Chronological split: 70% train, 10% validation, 20% test. The last *h* steps before each boundary are dropped.
-- The outlier cap and the link capacity are computed from training data only.
-- The decision threshold is tuned on validation data only. The test period is used once.
-- Features use only data up to time *t*. The label is for time *t + h*.
-
-## Repository layout
+## 📁 Repository layout
 
 ```
 config.py            all settings
@@ -105,9 +134,9 @@ analyze.py           statistics and LaTeX tables
 make_figures.py      figures
 dashboard.py         optional Streamlit viewer
 templates/           empty result-table templates
-outputs/             recorded results, tables, figures
+outputs/             recorded results, tables, figures, run log
 ```
 
-## License
+## 📄 License
 
-MIT. See `LICENSE`.
+MIT, see [`LICENSE`](LICENSE).
